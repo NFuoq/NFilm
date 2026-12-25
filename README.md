@@ -2,6 +2,12 @@
 
 NFilm là web xem phim tiếng Việt viết bằng HTML, CSS và JavaScript. Web hỗ trợ lọc phim chiếu rạp, tìm theo tên hoặc mã IMDb và đổi nguồn phát. Tủ phim và lịch sử được lưu trong trình duyệt theo từng địa chỉ web.
 
+## NFilm TV cho Android
+
+[Tải APK từ GitHub Releases](https://github.com/NFuoq/NFilm/releases/latest) · [Mã nguồn và hướng dẫn](android/README.md)
+
+Bản TV dùng remote, lấy phim từ KKPhim và phát luồng HLS bằng Media3. Lịch sử xem lưu riêng trên thiết bị. Nút **Web** mở trang NFilm đầy đủ nếu TV có trình duyệt.
+
 ## Chạy trên máy
 
 Dùng Node.js 22 trở lên. Trên Windows, mở `Mo-MePhim.cmd`. Trên các hệ điều hành khác, chạy `node server.cjs` rồi truy cập [NFilm trên máy](http://127.0.0.1:8177/).

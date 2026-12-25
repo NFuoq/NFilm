@@ -1,0 +1,13 @@
+<resources>
+    <style name="NFilm" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#ff923e</item>
+        <item name="android:windowBackground">#101116</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:alertDialogTheme">@style/NFilmDialog</item>
+    </style>
+    <style name="NFilmDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#ff923e</item>
+        <item name="android:windowBackground">#1c1d25</item>
+    </style>
+</resources>
