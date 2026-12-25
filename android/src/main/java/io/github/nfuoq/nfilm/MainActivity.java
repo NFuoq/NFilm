@@ -28,7 +28,11 @@ public final class MainActivity extends Activity {
     GridView grid;
     TextView heading, status, prev, next, retry;
     String query="";
-    int tab, page=1, pages=1, ticket;
+    Filters filters;
+    TextView sourceButton,filterButton;
+    boolean allSources;
+    int pending,success;
+    int tab, page=1, pages=1, ticket,detailTicket;
     AlertDialog details;
 
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -68,7 +72,13 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("nfilm",MODE_PRIVATE);
+        String source=prefs.getString("source","kk");
+        filters=new Filters(source,source.equals("kk")||source.equals("vod")?Filters.CINEMA:Filters.ALL);
+        tab=filters.type().equals(Filters.CINEMA)?0:-1;
         if(state!=null){tab=state.getInt("tab");page=state.getInt("page",1);query=state.getString("query","");}
+        if(state!=null&&state.getBundle("filters")!=null){
+            filters=new Filters(state.getBundle("filters"));allSources=state.getBoolean("all");
+        }
         LinearLayout root=row(true),nav=row(false),bar=row(false);
         root.setPadding(dp(26),dp(15),dp(26),dp(12));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.nfilm);
@@ -79,7 +89,11 @@ public final class MainActivity extends Activity {
             tabs[i]=button(LABELS[i],v->{if(n==4)search();else select(n,"");});
             nav.addView(tabs[i]);
         }
-        nav.addView(button("Web ↗",v->web("")));
+        sourceButton=button("",v->sources());
+        filterButton=button("Lọc phim",v->filters.show(this));
+        nav.addView(filterButton);
+        nav.addView(sourceButton);
+        nav.addView(button("Web ↗",v->web(Catalog.webPath(filters.id))));
         HorizontalScrollView menu=new HorizontalScrollView(this);
         menu.setHorizontalScrollBarEnabled(false);
         menu.setFillViewport(true);
@@ -110,18 +124,48 @@ public final class MainActivity extends Activity {
         bar.addView(retry);bar.addView(prev);bar.addView(next);
         root.addView(bar,MATCH_PARENT,dp(45));
         setContentView(root);
-        tabs[tab].requestFocus();
+        (tab<0?filterButton:tabs[tab]).requestFocus();
         load();
     }
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
         state.putInt("tab",tab);state.putInt("page",page);state.putString("query",query);
+        state.putBundle("filters",filters.state);state.putBoolean("all",allSources);
     }
     void web(String path){
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Catalog.WEB+path)));}
         catch(ActivityNotFoundException e){Toast.makeText(this,"TV chưa có trình duyệt",Toast.LENGTH_SHORT).show();}
     }
-    void select(int index,String value){tab=index;query=value;page=1;load();}
+    void sources(){
+        new AlertDialog.Builder(this).setTitle("Nguồn phim")
+            .setSingleChoiceItems(Catalog.NAMES,Arrays.asList(Catalog.IDS).indexOf(filters.id),(d,index)->{
+                d.dismiss();
+                String id=Catalog.IDS[index];
+                if(id.equals(filters.id)&&!allSources)return;
+                prefs.edit().putString("source",id).apply();
+                String type=tab>=0&&tab<4?TYPES[tab]:Filters.ALL;
+                if(type.equals(Filters.CINEMA)&&!id.equals("kk")&&!id.equals("vod"))type=Filters.ALL;
+                filters=new Filters(id,type);
+                if(tab==4)select(4,query);else apply(filters);
+            }).show();
+    }
+    void apply(Filters f){
+        filters=f;query="";page=1;allSources=false;
+        tab=Arrays.asList(TYPES).indexOf(f.type());
+        if(f.order()!=0||f.state.size()>2)tab=-1;
+        load();
+    }
+    void select(int index,String value){
+        if(index<4){
+            String id=filters.id;
+            if(index==0&&!id.equals("kk")&&!id.equals("vod")){
+                id="kk";
+                Toast.makeText(this,"Chiếu rạp dùng KKPhim",Toast.LENGTH_SHORT).show();
+            }
+            apply(new Filters(id,TYPES[index]));return;
+        }
+        tab=index;query=value;allSources=false;page=1;load();
+    }
     void changePage(int step){
         if(page+step>=1&&page+step<=pages){page+=step;load();}
     }
@@ -131,15 +175,21 @@ public final class MainActivity extends Activity {
         if(key==KeyEvent.KEYCODE_SEARCH){search();return true;}
         return super.onKeyDown(key,event);
     }
+    void findAll(String value){
+        if(value.isEmpty())return;
+        query=value.substring(0,Math.min(120,value.length()));
+        tab=4;allSources=true;page=1;load();
+    }
     void search(){
         EditText input=new EditText(this);
         input.setSingleLine();input.setHint("Nhập tên phim");input.setText(query);input.selectAll();
-        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Tìm phim").setView(input)
             .setPositiveButton("Tìm",(d,w)->{
                 String value=input.getText().toString().trim();
                 if(!value.isEmpty())select(4,value.substring(0,Math.min(120,value.length())));
-            }).setNegativeButton("Hủy",null).create();
+            }).setNeutralButton("Cả 4 nguồn",(d,w)->findAll(input.getText().toString().trim()))
+            .setNegativeButton("Hủy",null).create();
         input.setOnEditorActionListener((v,action,e)->{
             if(action!=EditorInfo.IME_ACTION_SEARCH&&action!=EditorInfo.IME_ACTION_DONE)return false;
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();return true;
@@ -149,47 +199,61 @@ public final class MainActivity extends Activity {
     }
     void load(){
         int token=++ticket;
+        detailTicket++;
         pages=page;
         for(int i=0;i<tabs.length;i++)tabs[i].setSelected(i==tab);
-        heading.setText(tab==4?"Kết quả cho “"+query+"”":tab==0?"Phim chiếu rạp":LABELS[tab]);
+        sourceButton.setText(Catalog.label(filters.id)+" ▾");
+        filterButton.setSelected(tab<0);
+        heading.setText(tab==4?"Kết quả cho “"+query+"”":tab==5?LABELS[5]:filters.title());
         retry.setVisibility(View.GONE);next.setVisibility(View.GONE);prev.setVisibility(View.GONE);
         status.setText("Đang tải phim…");
         movies.clear();adapter.notifyDataSetChanged();
-        if(tab==5){display(Catalog.history(prefs),"",1);return;}
-        String path=Catalog.listPath(tab<4?TYPES[tab]:"",query,page);
+        if(tab==5){
+            JSONArray history=Catalog.history(prefs);
+            for(int i=0;i<history.length();i++)if(history.optJSONObject(i)!=null)movies.add(history.optJSONObject(i));
+            display();return;
+        }
+        pending=allSources?4:1;success=0;
+        for(String id:allSources?Catalog.IDS:new String[]{filters.id}){
+            String path=tab==4?Filters.search(id,query,page):filters.path(page);
+            fetch(token,id,path);
+        }
+    }
+    void fetch(int token,String id,String path){
         catalog.requests.execute(()->{
+            Catalog.Page result;
             try{
-                JSONObject data=Catalog.get(path).getJSONObject("data");
-                JSONArray items=data.getJSONArray("items");
-                String cdn=data.optString("APP_DOMAIN_CDN_IMAGE","https://phimimg.com");
-                int total=data.getJSONObject("params").getJSONObject("pagination").optInt("totalPages",1);
-                runOnUiThread(()->{if(token==ticket)display(items,cdn,total);});
-            }catch(Exception e){runOnUiThread(()->{
-                if(token!=ticket)return;
-                status.setText("Không tải được KKPhim. Kiểm tra kết nối hoặc mở Web.");
-                retry.setVisibility(View.VISIBLE);retry.requestFocus();
-            });}
+                result=Catalog.list(id,path);
+            }catch(Exception e){result=null;}
+            Catalog.Page batch=result;
+            runOnUiThread(()->{if(token==ticket)received(batch);});
         });
     }
-    void display(JSONArray items,String cdn,int total){
-        pages=total;
-        for(int i=0;i<items.length();i++){
-            JSONObject m=items.optJSONObject(i);
-            if(m==null||!m.optString("slug").matches("[a-zA-Z0-9_-]+"))continue;
-            try{
-                String poster=m.optString("poster_url","");
-                if(!poster.isEmpty()&&!poster.startsWith("https://"))m.put("poster_url",cdn+"/"+poster);
-                movies.add(m);
-            }catch(JSONException ignored){}
+    void received(Catalog.Page batch){
+        pending--;
+        boolean first=movies.isEmpty();
+        if(batch!=null){
+            success++;movies.addAll(batch.items);
+            if(!allSources)pages=batch.pages;
         }
+        if(allSources)heading.setText(query+"   ·   "+success+"/4 nguồn"+(pending>0?" …":"   ·   Trang đầu"));
+        if(pending>0&&movies.isEmpty())return;
+        if(success==0){
+            status.setText("Không tải được nguồn phim. Kiểm tra kết nối hoặc đổi nguồn.");
+            retry.setVisibility(View.VISIBLE);retry.requestFocus();return;
+        }
+        if(tab!=4)Catalog.sort(movies,filters.order(),prefs);
+        if(first)display();else adapter.notifyDataSetChanged();
+    }
+    void display(){
         adapter.notifyDataSetChanged();
         prev.setVisibility(page>1?View.VISIBLE:View.GONE);
         next.setVisibility(page<pages?View.VISIBLE:View.GONE);
         if(movies.isEmpty()){
             status.setText(tab==5?"Chưa có phim đã xem trên TV.":"Không có phim phù hợp.");
-            tabs[tab].requestFocus();return;
+            (tab<0?filterButton:tabs[tab]).requestFocus();return;
         }
-        status.setText((tab==5?"Lịch sử trên TV":"KKPhim   ·   Trang "+page+" / "+pages)+"    ·    OK chọn phim");
+        status.setText((tab==5?"Lịch sử trên TV":allSources?"Tất cả nguồn":Catalog.label(filters.id)+"   ·   Trang "+page+" / "+pages)+"    ·    OK chọn phim");
         grid.requestFocus();grid.setSelection(0);
     }
     final BaseAdapter adapter=new BaseAdapter(){
@@ -215,32 +279,32 @@ public final class MainActivity extends Activity {
             JSONObject m=getItem(i);
             catalog.poster((ImageView)tile.getChildAt(0),m.optString("poster_url"));
             ((TextView)tile.getChildAt(1)).setText(m.optString("name"));
-            ((TextView)tile.getChildAt(2)).setText(tab==5?m.optString("episodeName"):
-                m.optString("year")+"  ·  "+m.optString("quality")+"  "+m.optString("lang"));
+            ((TextView)tile.getChildAt(2)).setText(tab==5?Catalog.label(Catalog.source(m))+" · "+m.optString("episodeName"):
+                allSources?Catalog.label(Catalog.source(m))+" · "+m.optString("year"):
+                m.optString("year")+"  ·  "+(m.optString("quality").isEmpty()?Catalog.label(Catalog.source(m)):m.optString("quality"))+"  "+m.optString("lang"));
             return tile;
         }
     };
     void open(JSONObject m){
-        String slug=m.optString("slug");
-        int token=++ticket;
+        int token=++detailTicket;
         status.setText("Đang lấy tập phim…");
         catalog.requests.execute(()->{
             try{
-                JSONObject data=Catalog.get("phim/"+slug);
-                JSONArray episodes=data.getJSONArray("episodes");
+                JSONArray episodes=Catalog.episodes(m);
                 runOnUiThread(()->{
-                    if(token!=ticket)return;
-                    status.setText("KKPhim    ·    Trang "+page+" / "+pages+"    ·    OK chọn phim");
+                    if(token!=detailTicket)return;
+                    status.setText(Catalog.label(Catalog.source(m))+"    ·    Trang "+page+" / "+pages+"    ·    OK chọn phim");
                     chooseEpisode(m,episodes);
                 });
             }catch(Exception e){runOnUiThread(()->{
-                if(token==ticket)status.setText("Không lấy được tập. Bấm OK để thử lại.");
+                if(token==detailTicket)status.setText("Không lấy được tập. Bấm OK để thử lại.");
             });}
         });
     }
     void chooseEpisode(JSONObject m,JSONArray episodes){
         String slug=m.optString("slug");
-        JSONObject last=Catalog.previous(prefs,slug);
+        String source=Catalog.source(m);
+        JSONObject last=Catalog.previous(prefs,m);
         List<String> servers=new ArrayList<>();
         List<List<JSONObject>> tracks=new ArrayList<>();
         for(int i=0;i<episodes.length();i++){
@@ -250,13 +314,14 @@ public final class MainActivity extends Activity {
             List<JSONObject> playable=new ArrayList<>();
             for(int j=0;j<list.length();j++){
                 JSONObject e=list.optJSONObject(j);
-                if(e!=null&&e.optString("link_m3u8").startsWith("https://"))playable.add(e);
+                if(e!=null&&e.has("url"))playable.add(e);
             }
             if(playable.isEmpty())continue;
-            servers.add(s.optString("server_name","Máy chủ "+(i+1)).trim());tracks.add(playable);
+            servers.add(s.optString("server_name","Máy chủ "+(i+1)).trim().replaceAll("\\s+"," "));tracks.add(playable);
         }
-        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(m.optString("name"))
-            .setNegativeButton("Đóng",null).setNeutralButton("Mở trên web",(d,w)->web("#film/"+slug));
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(m.optString("name")+" · "+Catalog.label(source))
+            .setPositiveButton("Tìm bản khác",(d,w)->findAll(m.optString("name")))
+            .setNegativeButton("Đóng",null).setNeutralButton("Web ↗",(d,w)->web(Catalog.webPath(source)+"#film/"+slug));
         if(tracks.isEmpty()){
             builder.setMessage("Chưa có luồng phát trực tiếp. Bạn có thể thử nguồn khác trên web.").show();return;
         }
@@ -282,6 +347,7 @@ public final class MainActivity extends Activity {
             public void onNothingSelected(AdapterView<?> parent){}
             public void onItemSelected(AdapterView<?> parent,View v,int index,long id){
                 List<String> labels=new ArrayList<>();
+                quality.setVisibility(tracks.get(index).get(0).optString("mode").equals("embed")?View.GONE:View.VISIBLE);
                 int selected=0;
                 for(JSONObject ep:tracks.get(index)){
                     String name=ep.optString("name","Phát phim");
@@ -302,18 +368,28 @@ public final class MainActivity extends Activity {
             int which=server.getSelectedItemPosition();
             JSONObject ep=tracks.get(which).get(index);
             prefs.edit().putInt("quality",quality.getSelectedItemPosition()).apply();
-            Intent play=new Intent(this,PlayerActivity.class);
-            play.putExtra("url",ep.optString("link_m3u8"));
+            boolean embed=ep.optString("mode").equals("embed");
+            Intent play=new Intent(this,embed?EmbedActivity.class:PlayerActivity.class);
+            play.putExtra("url",ep.optString("url"));play.putExtra("mode",ep.optString("mode"));
+            play.putExtra("source",source);
             play.putExtra("slug",slug);play.putExtra("name",m.optString("name"));
             play.putExtra("poster_url",m.optString("poster_url"));
             play.putExtra("episode",ep.optString("slug"));play.putExtra("episodeName",ep.optString("name"));
             play.putExtra("server",servers.get(which));
-            startActivity(play);
+            Catalog.opened(prefs,Catalog.key(m));
+            startActivityForResult(play,42);
         });
         details=builder.setView(body).show();
     }
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code==42&&result==RESULT_OK&&data!=null&&data.getStringExtra("name")!=null){
+            if(details!=null)details.dismiss();
+            findAll(data.getStringExtra("name"));
+        }
+    }
     @Override protected void onDestroy(){
-        ticket++;
+        ticket++;detailTicket++;
         if(details!=null)details.dismiss();
         catalog.close();
         super.onDestroy();

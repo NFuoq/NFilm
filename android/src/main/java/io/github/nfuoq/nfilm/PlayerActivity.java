@@ -29,7 +29,7 @@ public final class PlayerActivity extends Activity {
         super.onCreate(state);
         prefs=getSharedPreferences("nfilm",MODE_PRIVATE);
         try{
-            for(String key:new String[]{"name","slug","poster_url","episode","episodeName","server"})
+            for(String key:new String[]{"name","slug","poster_url","episode","episodeName","server","source"})
                 movie.put(key,getIntent().getStringExtra(key));
         }catch(Exception e){finish();return;}
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -64,13 +64,16 @@ public final class PlayerActivity extends Activity {
                 new AlertDialog.Builder(PlayerActivity.this).setTitle("Chưa phát được video")
                     .setMessage("Kiểm tra kết nối hoặc chọn máy chủ khác ở danh sách tập.")
                     .setPositiveButton("Thử lại",(d,w)->{player.prepare();player.play();})
+                    .setNeutralButton("Tìm bản khác",(d,w)->{
+                        setResult(RESULT_OK,new Intent().putExtra("name",getIntent().getStringExtra("name")));finish();
+                    })
                     .setNegativeButton("Chọn lại",(d,w)->finish()).setOnCancelListener(d->finish()).show();
             }
         });
-        JSONObject previous=Catalog.previous(prefs,movie.optString("slug"));
+        JSONObject previous=Catalog.previous(prefs,movie);
         long position=movie.optString("episode").equals(previous.optString("episode"))?previous.optLong("position"):0;
         MediaItem item=new MediaItem.Builder().setUri(getIntent().getStringExtra("url"))
-            .setMimeType(MimeTypes.APPLICATION_M3U8).build();
+            .setMimeType("mp4".equals(getIntent().getStringExtra("mode"))?MimeTypes.VIDEO_MP4:MimeTypes.APPLICATION_M3U8).build();
         player.setMediaItem(item,position);
         player.prepare();
         player.play();

@@ -6,7 +6,7 @@ NFilm là web xem phim tiếng Việt viết bằng HTML, CSS và JavaScript. We
 
 [Tải APK từ GitHub Releases](https://github.com/NFuoq/NFilm/releases/latest) · [Mã nguồn và hướng dẫn](android/README.md)
 
-Bản TV dùng remote, lấy phim từ KKPhim và phát luồng HLS bằng Media3. Lịch sử xem lưu riêng trên thiết bị. Nút **Web** mở trang NFilm đầy đủ nếu TV có trình duyệt.
+Bản TV dùng remote, hỗ trợ KKPhim, VSMov, VodPhim và Nguồn C. Bộ lọc nâng cao trên KKPhim cho phép kết hợp nhiều tiêu chí. Luồng trực tiếp phát qua Media3, trình phát nhúng chỉ mở khi cần. Lịch sử xem lưu riêng trên thiết bị.
 
 ## Chạy trên máy
 
