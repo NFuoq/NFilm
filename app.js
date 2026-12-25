@@ -468,7 +468,7 @@ async function list(box,key,page,home,signal,sort='updated',filters){
   box.innerHTML=head(search?'Kết quả cho “'+q+'”':title,home?key:'')
   if(search)box.insertAdjacentHTML('beforeend',`<a class="all-link" href="#all/${esc(encodeURIComponent(q))}">Tìm trên cả ${Object.keys(providers).length} nguồn →</a>`)
   if(filters){
-    document.title=title+' | MêPhim'
+    document.title=title+' | NFilm'
     box.firstChild.insertAdjacentHTML('beforeend','<a class="reset-filters" href="#filter">Đặt lại</a>')
     box.append(filters.panel)
   }else if(!home){
@@ -742,7 +742,7 @@ function movie(m,watch,refresh=false){
   stopHls()
   const pick=(isKK||provider==='vs') && picks.find(p=>p[0]===m.slug)
   if(pick)m={...m,year:pick[3],time:pick[4]+' phút'}
-  document.title=m.name+' | MêPhim'
+  document.title=m.name+' | NFilm'
   alternate='#search/'+encodeURIComponent(m.origin_name||m.name)
   const other=`<div class="matches"><button>Tìm bản khác</button><small role="status"></small><div class="match-results"></div></div>`
   const servers=Array.isArray(m.episodes)?m.episodes:[]
@@ -844,7 +844,7 @@ function movie(m,watch,refresh=false){
       }
       if(isVod)hint.textContent='Nếu trình phát chờ xác minh quá lâu, chọn Tìm bản khác ở trên.'
       if(location.protocol==='file:' && !ep.src.video){
-        screen.innerHTML='<p>Để xem ngay trên trang, mở tệp <b>Mo-MePhim.cmd</b> trong thư mục MêPhim rồi vào <a href="http://127.0.0.1:8177/'+(isKK?'':'?source='+provider)+'#watch/'+m.slug+'">trình phát trên máy</a>. Bạn cũng có thể chọn “Mở tập” ở trên.</p>'
+        screen.innerHTML='<p>Để xem ngay trên trang, mở tệp <b>Mo-MePhim.cmd</b> trong thư mục dự án rồi vào <a href="http://127.0.0.1:8177/'+(isKK?'':'?source='+provider)+'#watch/'+m.slug+'">trình phát trên máy</a>. Bạn cũng có thể chọn “Mở tập” ở trên.</p>'
         hint.textContent=''
         return
       }
@@ -911,7 +911,7 @@ async function render(){
   const [mode,slug]=key.split('/')
   alternate=['the-loai','quoc-gia','nam-phat-hanh','ngon-ngu','thinh-hanh','phim-chieu-rap','phim-dang-chieu','hoat-hinh','tv-shows','watch','film'].includes(mode)?'#home':location.hash||'#home'
   window.scrollTo(0,0)
-  document.title='MêPhim'
+  document.title='NFilm'
   document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(key||'home')))
   if(mode!=='search')form.reset()
   main.innerHTML='<p>Đang tải phim…</p>'

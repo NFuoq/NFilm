@@ -1,7 +1,7 @@
 const http=require('node:http')
 const fs=require('node:fs')
 const path=require('node:path')
-const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',jpg:'image/jpeg',txt:'text/plain'}
+const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',jpg:'image/jpeg',svg:'image/svg+xml',png:'image/png',txt:'text/plain'}
 async function checkStreamC(req,res){
   const match=req.url.match(/^\/api\/streamc\/(embed\d{0,2})\/([a-f0-9]{32})$/)
   if(!match||req.method!=='HEAD'||req.headers['x-mephim']!=='1'||!/^127\.0\.0\.1:\d+$/.test(req.headers.host))return res.writeHead(404).end()
@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   if(pathname.startsWith('/api/vod/')||pathname.startsWith('/api/nc/'))return catalog(req,res)
   if(pathname.startsWith('/api/streamc/'))return checkStreamC(req,res)
   const file=pathname==='/'?'index.html':pathname.slice(1)
-  if(!/^(index\.html|style\.css|app\.js|hls\.light\.min\.js|hls\.LICENSE\.txt|images\/[a-z0-9-]+\.jpg)$/.test(file))return res.writeHead(404).end()
+  if(!/^(index\.html|nfilm\.svg|nfilm-180\.png|style\.css|app\.js|hls\.light\.min\.js|hls\.LICENSE\.txt|images\/[a-z0-9-]+\.jpg)$/.test(file))return res.writeHead(404).end()
   fs.readFile(path.join(__dirname,file),(err,body)=>{
     if(err)return res.writeHead(404).end()
     res.writeHead(200,{'Content-Type':types[file.split('.').pop()],'Cache-Control':'no-cache'})
@@ -47,7 +47,7 @@ const server=http.createServer((req,res)=>{
 if(require.main===module){
   const url='http://127.0.0.1:8177/'
   function open(){
-    console.log('Mo MePhim: '+url)
+    console.log('Mo NFilm: '+url)
     require('node:child_process').exec('start "" '+url,{windowsHide:true},error=>{
       if(error){
         console.error('Khong mo duoc trinh duyet. Hay mo '+url)
@@ -58,11 +58,11 @@ if(require.main===module){
   server.on('error',async error=>{
     if(error.code!=='EADDRINUSE')throw error
     const res=await fetch(url)
-    if(!(await res.text()).includes('<title>MêPhim</title>'))throw Error('Port 8177 is busy.')
+    if(!(await res.text()).includes('<title>NFilm</title>'))throw Error('Port 8177 is busy.')
     if(process.argv.includes('--open'))open()
   })
   server.listen(8177,'127.0.0.1',()=>{
-    console.log('MePhim: '+url+'   -   Ctrl+C de dung')
+    console.log('NFilm: '+url+'   -   Ctrl+C de dung')
     if(process.argv.includes('--open'))open()
   })
 }

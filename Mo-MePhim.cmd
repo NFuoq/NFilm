@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-title MePhim
+title NFilm
 where node.exe >nul 2>&1
 if errorlevel 1 (
   echo Khong tim thay Node.js.

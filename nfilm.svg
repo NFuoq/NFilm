@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>NFilm</title>
+  <defs>
+    <linearGradient id="left" x2="0" y2="1">
+      <stop stop-color="#a72818"/>
+      <stop offset="1" stop-color="#ff8232"/>
+    </linearGradient>
+    <linearGradient id="right" x2=".2" y2="1">
+      <stop stop-color="#ffb43f"/>
+      <stop offset=".9" stop-color="#e94b13"/>
+    </linearGradient>
+    <linearGradient id="fold" x2=".72" y2="1">
+      <stop stop-color="#ffda78"/>
+      <stop offset=".48" stop-color="#ff922e"/>
+      <stop offset="1" stop-color="#ff512b"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4) skewX(-7)">
+    <path fill="url(#left)" d="M5 10Q5 5 10 5L22 24V52Q22 55 19 56L7 60Q5 61 5 58Z"/>
+    <path fill="url(#right)" d="M42 12Q42 9 45 8L57 4Q59 3 59 6V54Q59 59 54 59L42 40Z"/>
+    <path fill="url(#fold)" fill-rule="evenodd" d="M5.4 8Q6.1 5 10 5H21Q25 5 28 9L58.6 56Q57.9 59 54 59H43Q39 59 36 55ZM27 25V39Q27 40.5 28.5 39.6L40 32.9Q41.5 32 40 31.1L28.5 24.4Q27 23.5 27 25Z"/>
+  </g>
+</svg>

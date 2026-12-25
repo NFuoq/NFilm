@@ -1,10 +1,10 @@
 # NFilm
 
-MêPhim là web xem phim tiếng Việt viết bằng HTML, CSS và JavaScript. Web hỗ trợ lọc phim chiếu rạp, tìm theo tên hoặc mã IMDb và đổi nguồn phát. Tủ phim và lịch sử được lưu trong trình duyệt theo từng địa chỉ web.
+NFilm là web xem phim tiếng Việt viết bằng HTML, CSS và JavaScript. Web hỗ trợ lọc phim chiếu rạp, tìm theo tên hoặc mã IMDb và đổi nguồn phát. Tủ phim và lịch sử được lưu trong trình duyệt theo từng địa chỉ web.
 
 ## Chạy trên máy
 
-Dùng Node.js 22 trở lên. Trên Windows, mở `Mo-MePhim.cmd`. Trên các hệ điều hành khác, chạy `node server.cjs` rồi truy cập [MêPhim trên máy](http://127.0.0.1:8177/).
+Dùng Node.js 22 trở lên. Trên Windows, mở `Mo-MePhim.cmd`. Trên các hệ điều hành khác, chạy `node server.cjs` rồi truy cập [NFilm trên máy](http://127.0.0.1:8177/).
 
 ## GitHub Pages
 

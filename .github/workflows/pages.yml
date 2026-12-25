@@ -30,7 +30,7 @@ jobs:
           node --check app.js
           node --check server.cjs
           mkdir -p _site/images
-          cp index.html app.js style.css hls.light.min.js hls.LICENSE.txt MePhim.ico _site/
+          cp index.html app.js style.css hls.light.min.js hls.LICENSE.txt nfilm.svg nfilm-180.png _site/
           cp images/*.jpg _site/images/
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
