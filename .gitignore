@@ -1,0 +1,9 @@
+node_modules/
+_site/
+.env
+.env.*
+*.log
+Thumbs.db
+.DS_Store
+# Original browser snapshot contains a session token. A cleaned copy is in docs/.
+/Hướng dẫn sử dụng API.html
